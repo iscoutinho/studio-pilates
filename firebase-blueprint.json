@@ -1,0 +1,281 @@
+{
+  "entities": {
+    "StudioConfig": {
+      "title": "StudioConfig",
+      "description": "Configuração da campanha de aulas experimentais de Pilates, cotas, horários e regras.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID do proprietário do estúdio.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studioName": {
+          "type": "string",
+          "description": "Nome do estúdio.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "unitName": {
+          "type": "string",
+          "description": "Nome da unidade da academia.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "campaignTitle": {
+          "type": "string",
+          "description": "Título exibido no cabeçalho principal.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "datesLabel": {
+          "type": "string",
+          "description": "Descrição legível das datas e horários da campanha.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "availableDates": {
+          "type": "array",
+          "description": "Lista de datas no formato YYYY-MM-DD (máx. 15)."
+        },
+        "timeSlots": {
+          "type": "array",
+          "description": "Lista de horários no formato HH:MM (máx. 16)."
+        },
+        "maxPerSlot": {
+          "type": "number",
+          "description": "Capacidade máxima de alunos por horário."
+        },
+        "totalQuota": {
+          "type": "number",
+          "description": "Cota total de vagas experimentais."
+        },
+        "groupQuota": {
+          "type": "number",
+          "description": "Cota reservada para contatos vindos do grupo."
+        },
+        "instagramQuota": {
+          "type": "number",
+          "description": "Cota reservada para contatos vindos do Instagram."
+        },
+        "promoNonStudentQuota": {
+          "type": "number",
+          "description": "Quantidade de vagas da condição especial para não alunos."
+        },
+        "promoNonStudentPrice": {
+          "type": "number",
+          "description": "Valor da condição especial para não alunos (R$)."
+        },
+        "regularPlanPrice": {
+          "type": "number",
+          "description": "Valor do plano regular (R$)."
+        },
+        "rulesText": {
+          "type": "string",
+          "description": "Regras operacionais da campanha.",
+          "minLength": 0,
+          "maxLength": 4000
+        },
+        "seededOnce": {
+          "type": "boolean",
+          "description": "Indica se os dados de exemplo iniciais já foram carregados."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp de criação."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp da última atualização."
+        }
+      },
+      "required": [
+        "ownerId",
+        "studioName",
+        "unitName",
+        "campaignTitle",
+        "datesLabel",
+        "availableDates",
+        "timeSlots",
+        "maxPerSlot",
+        "totalQuota",
+        "groupQuota",
+        "instagramQuota",
+        "promoNonStudentQuota",
+        "promoNonStudentPrice",
+        "regularPlanPrice",
+        "rulesText",
+        "seededOnce",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Reserva individual de aula experimental, controle de presença e fechamento de venda.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID do proprietário do estúdio.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "description": "Nome completo do participante.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "description": "Telefone WhatsApp com DDD.",
+          "minLength": 8,
+          "maxLength": 24,
+          "pattern": "^[0-9()+\\-\\s]+$"
+        },
+        "isGymMember": {
+          "type": "boolean",
+          "description": "Indica se já é aluno da academia."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["grupo", "instagram"],
+          "description": "Origem do contato para contagem de cota."
+        },
+        "sessionDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Data da aula (YYYY-MM-DD)."
+        },
+        "sessionTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^\\d{2}:\\d{2}$",
+          "description": "Horário da aula (HH:MM)."
+        },
+        "attendance": {
+          "type": "string",
+          "enum": ["pendente", "presente", "falta"],
+          "description": "Status de presença na aula experimental."
+        },
+        "saleStatus": {
+          "type": "string",
+          "enum": ["sem_proposta", "negociando", "fechou", "nao_fechou"],
+          "description": "Status comercial após a aula."
+        },
+        "planType": {
+          "type": "string",
+          "enum": ["nenhum", "promo_207", "plano_regular", "outro"],
+          "description": "Tipo de plano fechado ou em negociação."
+        },
+        "saleValue": {
+          "type": "number",
+          "description": "Valor da venda em reais."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["nao_informado", "pix", "cartao_credito", "cartao_debito", "dinheiro", "recorrente"],
+          "description": "Forma de pagamento."
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Observações sobre saúde, restrição ou negociação."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp de criação."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp da última atualização."
+        }
+      },
+      "required": [
+        "ownerId",
+        "studentName",
+        "phone",
+        "isGymMember",
+        "source",
+        "sessionDate",
+        "sessionTime",
+        "attendance",
+        "saleStatus",
+        "planType",
+        "saleValue",
+        "paymentMethod",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MessageTemplate": {
+      "title": "MessageTemplate",
+      "description": "Modelo de mensagem pronta para WhatsApp com variáveis dinâmicas.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID do proprietário do estúdio.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Nome do modelo."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["confirmacao", "lembrete", "pos_aula", "oferta_207", "falta", "geral"],
+          "description": "Categoria do fluxo de atendimento."
+        },
+        "body": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 2000,
+          "description": "Texto da mensagem com suporte a {nome}, {data}, {horario}, {unidade} e {valor}."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp de criação."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp da última atualização."
+        }
+      },
+      "required": ["ownerId", "title", "category", "body", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/studios/{ownerId}/config/main": {
+      "schema": { "$ref": "#/entities/StudioConfig" },
+      "description": "Configuração única da campanha do estúdio autenticado."
+    },
+    "/studios/{ownerId}/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Reservas de aula experimental, presenças e fechamentos de venda isolados por proprietário."
+    },
+    "/studios/{ownerId}/templates/{templateId}": {
+      "schema": { "$ref": "#/entities/MessageTemplate" },
+      "description": "Modelos de mensagens prontas para WhatsApp isolados por proprietário."
+    }
+  }
+}

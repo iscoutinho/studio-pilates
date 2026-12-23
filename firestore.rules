@@ -1,0 +1,205 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isValidOwnerField(data, ownerId) {
+      return data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.ownerId == ownerId;
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidTimeStr(t) {
+      return t is string && t.size() == 5 && t.matches('^\\d{2}:\\d{2}$');
+    }
+
+    // 3. Validation Blueprints (verbatim synced with firebase-blueprint.json)
+    function isValidStudioConfig(data, ownerId) {
+      return isValidOwnerField(data, ownerId)
+        && data.studioName is string && data.studioName.size() >= 1 && data.studioName.size() <= 80
+        && data.unitName is string && data.unitName.size() >= 1 && data.unitName.size() <= 100
+        && data.campaignTitle is string && data.campaignTitle.size() >= 1 && data.campaignTitle.size() <= 100
+        && data.datesLabel is string && data.datesLabel.size() >= 1 && data.datesLabel.size() <= 160
+        && data.availableDates is list && data.availableDates.size() >= 1 && data.availableDates.size() <= 15 && isValidDateStr(data.availableDates[0])
+        && data.timeSlots is list && data.timeSlots.size() >= 1 && data.timeSlots.size() <= 16 && isValidTimeStr(data.timeSlots[0])
+        && data.maxPerSlot is number && data.maxPerSlot >= 1 && data.maxPerSlot <= 20
+        && data.totalQuota is number && data.totalQuota >= 1 && data.totalQuota <= 500
+        && data.groupQuota is number && data.groupQuota >= 0 && data.groupQuota <= 500
+        && data.instagramQuota is number && data.instagramQuota >= 0 && data.instagramQuota <= 500
+        && data.promoNonStudentQuota is number && data.promoNonStudentQuota >= 0 && data.promoNonStudentQuota <= 500
+        && data.promoNonStudentPrice is number && data.promoNonStudentPrice >= 0 && data.promoNonStudentPrice <= 10000
+        && data.regularPlanPrice is number && data.regularPlanPrice >= 0 && data.regularPlanPrice <= 10000
+        && data.rulesText is string && data.rulesText.size() >= 0 && data.rulesText.size() <= 4000
+        && data.seededOnce is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBooking(data, ownerId) {
+      return isValidOwnerField(data, ownerId)
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 100
+        && data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 24 && data.phone.matches('^[0-9()+\\-\\s]+$')
+        && data.isGymMember is bool
+        && data.source in ['grupo', 'instagram']
+        && isValidDateStr(data.sessionDate)
+        && isValidTimeStr(data.sessionTime)
+        && data.attendance in ['pendente', 'presente', 'falta']
+        && data.saleStatus in ['sem_proposta', 'negociando', 'fechou', 'nao_fechou']
+        && data.planType in ['nenhum', 'promo_207', 'plano_regular', 'outro']
+        && (data.planType != 'promo_207' || data.isGymMember == false)
+        && data.saleValue is number && data.saleValue >= 0 && data.saleValue <= 20000
+        && data.paymentMethod in ['nao_informado', 'pix', 'cartao_credito', 'cartao_debito', 'dinheiro', 'recorrente']
+        && data.notes is string && data.notes.size() >= 0 && data.notes.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMessageTemplate(data, ownerId) {
+      return isValidOwnerField(data, ownerId)
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 100
+        && data.category in ['confirmacao', 'lembrete', 'pos_aula', 'oferta_207', 'falta', 'geral']
+        && data.body is string && data.body.size() >= 5 && data.body.size() <= 2000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Isolated Studio Collections
+    match /studios/{ownerId} {
+      allow read, write: if false;
+
+      match /config/main {
+        allow get: if isOwner(ownerId);
+        allow list: if false;
+        allow create: if isOwner(ownerId)
+          && isValidId(ownerId)
+          && incoming().keys().hasAll([
+            'ownerId', 'studioName', 'unitName', 'campaignTitle', 'datesLabel',
+            'availableDates', 'timeSlots', 'maxPerSlot', 'totalQuota',
+            'groupQuota', 'instagramQuota', 'promoNonStudentQuota',
+            'promoNonStudentPrice', 'regularPlanPrice', 'rulesText',
+            'seededOnce', 'createdAt', 'updatedAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'studioName', 'unitName', 'campaignTitle', 'datesLabel',
+            'availableDates', 'timeSlots', 'maxPerSlot', 'totalQuota',
+            'groupQuota', 'instagramQuota', 'promoNonStudentQuota',
+            'promoNonStudentPrice', 'regularPlanPrice', 'rulesText',
+            'seededOnce', 'createdAt', 'updatedAt'
+          ])
+          && isValidStudioConfig(incoming(), ownerId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(ownerId)
+          && isValidId(ownerId)
+          && isValidStudioConfig(incoming(), ownerId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'studioName', 'unitName', 'campaignTitle', 'datesLabel',
+            'availableDates', 'timeSlots', 'maxPerSlot', 'totalQuota',
+            'groupQuota', 'instagramQuota', 'promoNonStudentQuota',
+            'promoNonStudentPrice', 'regularPlanPrice', 'rulesText',
+            'seededOnce', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+
+      match /bookings/{bookingId} {
+        allow get: if isOwner(ownerId) && isValidId(bookingId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(ownerId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(ownerId)
+          && isValidId(ownerId)
+          && isValidId(bookingId)
+          && incoming().keys().hasAll([
+            'ownerId', 'studentName', 'phone', 'isGymMember', 'source',
+            'sessionDate', 'sessionTime', 'attendance', 'saleStatus',
+            'planType', 'saleValue', 'paymentMethod', 'notes',
+            'createdAt', 'updatedAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'studentName', 'phone', 'isGymMember', 'source',
+            'sessionDate', 'sessionTime', 'attendance', 'saleStatus',
+            'planType', 'saleValue', 'paymentMethod', 'notes',
+            'createdAt', 'updatedAt'
+          ])
+          && isValidBooking(incoming(), ownerId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(ownerId)
+          && isValidId(ownerId)
+          && isValidId(bookingId)
+          && isValidBooking(incoming(), ownerId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['attendance', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['saleStatus', 'planType', 'saleValue', 'paymentMethod', 'notes', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'studentName', 'phone', 'isGymMember', 'source',
+              'sessionDate', 'sessionTime', 'attendance', 'saleStatus',
+              'planType', 'saleValue', 'paymentMethod', 'notes', 'updatedAt'
+            ])
+          );
+        allow delete: if isOwner(ownerId) && isValidId(bookingId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /templates/{templateId} {
+        allow get: if isOwner(ownerId) && isValidId(templateId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(ownerId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isOwner(ownerId)
+          && isValidId(ownerId)
+          && isValidId(templateId)
+          && incoming().keys().hasAll(['ownerId', 'title', 'category', 'body', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'title', 'category', 'body', 'createdAt', 'updatedAt'])
+          && isValidMessageTemplate(incoming(), ownerId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(ownerId)
+          && isValidId(ownerId)
+          && isValidId(templateId)
+          && isValidMessageTemplate(incoming(), ownerId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'body', 'updatedAt']);
+        allow delete: if isOwner(ownerId) && isValidId(templateId) && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

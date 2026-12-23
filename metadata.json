@@ -1,0 +1,6 @@
+{
+  "name": "CRM Studio Pilates — Ultra Núcleo Bandeirante",
+  "description": "CRM para gestão de aulas experimentais de Pilates: reservas, cotas grupo e Instagram, presença, vendas de condição especial para não alunos, mensagens prontas e regras.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
